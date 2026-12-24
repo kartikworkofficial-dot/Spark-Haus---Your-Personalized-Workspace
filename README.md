@@ -1,20 +1,33 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
-</div>
+# Spark Haus — Personalized AI Desktop Workspace
 
-# Run and deploy your AI Studio app
+Spark Haus is a personal AI workspace originally prototyped with **Next.js 15, React, Firebase, and the Google Gen AI SDK**, then packaged into a standalone **Windows desktop application** using **Electron** and **electron-builder**.
 
-This contains everything you need to run your app locally.
+![Spark Haus Screenshot](./public/screenshot.png)
+*(Replace with your actual screenshot or demo GIF once added to `public/`.)*
 
-View your app in AI Studio: https://ai.studio/apps/94518078-92d0-4d08-bc71-08d8c37b4d8d
+## Key Features & Architecture
 
-## Run Locally
+* **Local-First Desktop Wrapper (Electron):** Runs Next.js in `output: 'standalone'` mode via a bundled local Node server spawned inside `electron/main.cjs` using `ELECTRON_RUN_AS_NODE=1`.
+* **Persistent Origin (`127.0.0.1:47891`):** Locks the local server to a preferred port (`47891`, with fallback) so Chromium/Firebase IndexedDB sessions and workspace data persist across app restarts.
+* **Custom `afterPack` Bundling:** Uses `scripts/copy-standalone.cjs` to recursively copy `.next/standalone` (including `node_modules`) into `resources/standalone` after `electron-builder` finishes its default filtering.
+* **Clean Secret Isolation:** Audited with **Code Sentinel** prior to publishing. All credentials (`.env.local`, `firebase-applet-config.json`) and compiled binaries (`release/`) are excluded via `.gitignore`.
 
-**Prerequisites:**  Node.js
+## Tech Stack
 
+* **Frontend / Framework:** Next.js 15, React, TypeScript, Tailwind CSS
+* **AI & Backend Services:** Google Gen AI SDK (`@google/genai`), Firebase (Firestore & Auth)
+* **Desktop Runtime:** Electron, `electron-builder` (Windows NSIS installer & portable `.exe`)
+* **Security & Tooling:** Custom redaction utilities (`lib/security.ts`), Firestore rules tests (`firestore.rules.test.ts`), audited via Code Sentinel CLI
 
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+## Getting Started (Local Setup)
+
+### Prerequisites
+* Node.js (v20+)
+* A **Gemini API Key** from Google AI Studio
+* Your own **Firebase web app config** (`firebase-applet-config.json`)
+
+### 1. Clone & Install Dependencies
+```bash
+git clone [https://github.com/](https://github.com/)kartikworkofficial-dot/Spark-Haus---Your-Personalized-Workspace
+cd spark-haus
+npm install
