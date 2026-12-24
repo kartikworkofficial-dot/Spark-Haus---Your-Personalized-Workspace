@@ -1,0 +1,123 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isPathOwner(userId) {
+      return isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+    }
+
+    function isOptionalIdField(data, fieldName) {
+      return !(fieldName in data) || (
+        data[fieldName] is string &&
+        data[fieldName].size() <= 128 &&
+        (data[fieldName].size() == 0 || data[fieldName].matches('^[a-zA-Z0-9_\\-]+$'))
+      );
+    }
+
+    function isValidCloudNote(data, userId, noteId) {
+      return data.keys().hasAll([
+          'id',
+          'ownerId',
+          'title',
+          'content',
+          'targetType',
+          'clientUpdatedAt',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'ownerId',
+          'title',
+          'content',
+          'targetType',
+          'activityId',
+          'projectId',
+          'resourceId',
+          'clientUpdatedAt',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.id == noteId
+        && isValidId(data.ownerId)
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && data.content is string && data.content.size() <= 50000
+        && data.targetType is string
+        && data.targetType in ['workspace', 'activity', 'course', 'project', 'resource']
+        && isOptionalIdField(data, 'activityId')
+        && isOptionalIdField(data, 'projectId')
+        && isOptionalIdField(data, 'resourceId')
+        && data.clientUpdatedAt is string && data.clientUpdatedAt.size() >= 1 && data.clientUpdatedAt.size() <= 64
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /users/{userId}/notes/{noteId} {
+      allow get: if isPathOwner(userId)
+        && isValidId(noteId)
+        && existing().ownerId == request.auth.uid;
+
+      allow list: if isPathOwner(userId)
+        && resource.data.ownerId == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isPathOwner(userId)
+        && isValidId(noteId)
+        && isValidCloudNote(incoming(), userId, noteId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isPathOwner(userId)
+        && isValidId(noteId)
+        && isValidCloudNote(incoming(), userId, noteId)
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title',
+          'content',
+          'targetType',
+          'activityId',
+          'projectId',
+          'resourceId',
+          'clientUpdatedAt',
+          'updatedAt'
+        ]);
+
+      allow delete: if isVerifiedUser()
+        && isPathOwner(userId)
+        && isValidId(noteId)
+        && existing().ownerId == request.auth.uid;
+    }
+  }
+}

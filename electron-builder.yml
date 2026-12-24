@@ -1,0 +1,45 @@
+appId: dev.sparkhaus.workspace
+productName: Spark Haus
+copyright: Personal Workspace Build
+asar: true
+npmRebuild: false
+directories:
+  output: release
+  buildResources: build-resources
+files:
+  - dist-electron/**/*
+  - package.json
+  - "!node_modules/**/*"
+  - "!**/*.map"
+  - "!**/*.test.*"
+  - "!electron/**/*"
+  - "!build-standalone/**/*"
+  - "!.env*"
+  - "!*.md"
+  - "!firestore*"
+  - "!firebase*"
+  - "!scripts/**/*"
+extraResources:
+  - from: build-standalone
+    to: standalone
+    filter:
+      - "**/*"
+      - "!**/.env*"
+      - "!**/*.map"
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+    - target: portable
+      arch:
+        - x64
+  verifyUpdateCodeSignature: false
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+portable:
+  artifactName: "${productName}-Portable-${version}-${arch}.exe"

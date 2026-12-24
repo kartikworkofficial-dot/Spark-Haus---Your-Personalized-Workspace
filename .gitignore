@@ -1,0 +1,20 @@
+# Secrets & local config (NEVER commit)
+.env
+.env.local
+.env.*
+!.env.example
+firebase-applet-config.json
+
+# Dependencies & build outputs
+node_modules/
+.next/
+dist/
+release/
+out/
+.venv/
+__pycache__/
+
+# Logs & OS junk
+npm-debug.log*
+.DS_Store
+Thumbs.db
